@@ -59,3 +59,7 @@ Change these in the G5's on-screen menu (joystick under the bottom bezel):
 kscreen-doctor --dpms off   # then wait ~2 minutes (until the monitor's LED shows standby)
 # press a key / move the mouse
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#d97706"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">S</text>
+  <rect width="64" height="64" rx="14" fill="#1f2937"/>
+  <!-- curved ultrawide monitor -->
+  <path d="M10 18 Q32 14 54 18 L54 40 Q32 36 10 40 Z" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M28 39 L26 48 M36 39 L38 48 M22 48 H42" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- power / wake symbol -->
+  <path d="M27.5 24.5 A6.5 6.5 0 1 0 36.5 24.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 21 V28" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
 </svg>

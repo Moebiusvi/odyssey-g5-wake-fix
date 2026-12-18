@@ -13,16 +13,24 @@
 #                      extension / ddcutil service; disable that instead.
 #
 # Usage: ./fix-samsung-g5.sh [apply|revert|status]
+#
+# Other G5 sizes may have the same problem. Point the script at yours with
+#   G5_EDID_NAME=LC27G55T ./fix-samsung-g5.sh
 set -euo pipefail
 
-ENV_FILE="$HOME/.config/environment.d/90-samsung-g5-no-ddc.conf"
-EDID_NAME="LC34G55T"
+if [[ $EUID -eq 0 ]]; then
+    echo "Run this as your normal user, not root: it changes per-user settings." >&2
+    exit 1
+fi
+
+ENV_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/90-samsung-g5-no-ddc.conf"
+EDID_NAME="${G5_EDID_NAME:-LC34G55T}"
 
 find_connector() {
     local c
     for c in /sys/class/drm/card*-*; do
         [[ -r "$c/edid" ]] || continue
-        if strings "$c/edid" 2>/dev/null | grep -q "$EDID_NAME"; then
+        if grep -aq "$EDID_NAME" "$c/edid" 2>/dev/null; then
             basename "$c" | sed 's/^card[0-9]*-//'
             return 0
         fi
@@ -37,7 +45,11 @@ apply() {
         local conn
         if conn=$(find_connector); then
             echo "Samsung G5 found on $conn -> disallowing DDC/CI in KWin"
-            kscreen-doctor "output.$conn.ddcCi.disallow" >/dev/null
+            if ! kscreen-doctor "output.$conn.ddcCi.disallow" >/dev/null; then
+                echo "kscreen-doctor could not change the DDC/CI setting." >&2
+                echo "Your Plasma version may be too old to have it; update Plasma and retry." >&2
+                exit 1
+            fi
             # Without DDC/CI, KWin falls back to software dimming and keeps the
             # old brightness %, darkening the picture on top of the monitor's
             # own backlight. Reset it so only the monitor's OSD brightness applies.
@@ -59,8 +71,8 @@ EOF
 
     if systemctl --user cat plasma-powerdevil.service >/dev/null 2>&1; then
         systemctl --user set-environment POWERDEVIL_NO_DDCUTIL=1
-        systemctl --user restart plasma-powerdevil.service
-        echo "Restarted PowerDevil without DDC/CI"
+        systemctl --user try-restart plasma-powerdevil.service
+        echo "PowerDevil will no longer use DDC/CI (restarted if running)"
     fi
     status
 }
@@ -76,7 +88,7 @@ revert() {
     rm -f "$ENV_FILE"
     if systemctl --user cat plasma-powerdevil.service >/dev/null 2>&1; then
         systemctl --user unset-environment POWERDEVIL_NO_DDCUTIL
-        systemctl --user restart plasma-powerdevil.service
+        systemctl --user try-restart plasma-powerdevil.service
     fi
     echo "Reverted."
 }
@@ -84,7 +96,7 @@ revert() {
 status() {
     echo "--- status"
     if have_kde; then
-        kscreen-doctor -o 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^Output:|DDC/CI'
+        kscreen-doctor -o 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^Output:|DDC/CI' || true
     fi
     if [[ -f "$ENV_FILE" ]]; then
         echo "PowerDevil DDC/CI: disabled ($ENV_FILE)"
